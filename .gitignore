@@ -6,3 +6,4 @@ Intermediate
 Binaries
 DerivedDataCache
 rusttemp
+*.codeworkspace
