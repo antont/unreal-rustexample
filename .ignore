@@ -1,0 +1,12 @@
+Saved
+build
+Intermediate
+.vscode
+Content
+rust
+Script
+.idea
+DerivedDataCache
+rusttemp
+.cache
+Plugins/RustPlugin/Intermediate
