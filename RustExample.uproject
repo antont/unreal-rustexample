@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "{186B0445-9164-4A8A-A9BD-C03DC9A8DE84}",
+	"EngineAssociation": "5.7",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -20,10 +20,6 @@
 		},
 		{
 			"Name": "ModelingToolsEditorMode",
-			"Enabled": true
-		},
-		{
-			"Name": "GLTFImporter",
 			"Enabled": true
 		},
 		{
