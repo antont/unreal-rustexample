@@ -3,8 +3,8 @@ Create two levels for the Gatherers simulation comparison:
   - GatherersManual: uses gatherers-sim (Manual FFI processors)
   - GatherersBevyMass: uses gatherers-bevy-mass (dynamic Rust processors)
 
-Each level gets an AGatherersSimActivator actor plus basic scene setup
-(light, sky, camera) so the ISM ant visualization is visible.
+Each level gets scene setup (light, sky, ground, camera) and an
+AGatherersSimActivator actor.
 """
 
 import unreal
@@ -38,9 +38,8 @@ for level_info in LEVELS:
         unreal.log_error(f"Could not create level {level_path}")
         continue
 
-    # --- Basic scene setup ---
+    # --- Lighting ---
 
-    # Directional light (sun)
     light_class = unreal.load_class(None, "/Script/Engine.DirectionalLight")
     if light_class:
         light = el.spawn_actor_from_class(
@@ -49,7 +48,6 @@ for level_info in LEVELS:
         if light:
             light.set_actor_label("Sun")
 
-    # Sky light for ambient
     sky_light_class = unreal.load_class(None, "/Script/Engine.SkyLight")
     if sky_light_class:
         sky_light = el.spawn_actor_from_class(
@@ -58,7 +56,6 @@ for level_info in LEVELS:
         if sky_light:
             sky_light.set_actor_label("SkyLight")
 
-    # Sky atmosphere for blue sky background
     sky_atmo_class = unreal.load_class(None, "/Script/Engine.SkyAtmosphere")
     if sky_atmo_class:
         sky_atmo = el.spawn_actor_from_class(
@@ -67,7 +64,8 @@ for level_info in LEVELS:
         if sky_atmo:
             sky_atmo.set_actor_label("SkyAtmosphere")
 
-    # Ground plane — a simple cube scaled flat
+    # --- Ground plane ---
+
     plane_class = unreal.load_class(None, "/Script/Engine.StaticMeshActor")
     if plane_class:
         plane = el.spawn_actor_from_class(
@@ -81,7 +79,39 @@ for level_info in LEVELS:
                 mesh_comp.set_static_mesh(cube_mesh)
                 plane.set_actor_scale3d(unreal.Vector(20, 20, 0.1))
 
+    # --- Player start: top-down view over the sim area ---
+    # Sim bounds are -500..500 on X/Y, ants spawn around center
+    # Place camera at 800 units up, looking straight down (-90 pitch)
+
+    player_start_class = unreal.load_class(None, "/Script/Engine.PlayerStart")
+    if player_start_class:
+        # Remove any existing PlayerStart (new_level may create one)
+        existing = unreal.GameplayStatics.get_all_actors_of_class(
+            el.get_editor_world(), player_start_class
+        )
+        for actor in existing:
+            actor.destroy_actor()
+
+        ps = el.spawn_actor_from_class(
+            player_start_class, unreal.Vector(0, 0, 800), unreal.Rotator(-70, 0, 0)
+        )
+        if ps:
+            ps.set_actor_label("PlayerStart_TopDown")
+
+    # --- Game mode: use spectator for WASD+mouse fly controls ---
+    # Set world settings to use the default GameMode with spectator pawn
+    world = el.get_editor_world()
+    if world:
+        world_settings = world.get_world_settings()
+        if world_settings:
+            # GameModeOverride = None uses the default which gives spectator controls
+            # Setting DefaultPawnClass to SpectatorPawn gives WASD+mouse fly
+            game_mode_class = unreal.load_class(None, "/Script/Engine.GameModeBase")
+            if game_mode_class:
+                world_settings.set_editor_property("DefaultGameMode", game_mode_class)
+
     # --- Simulation activator ---
+
     activator_class = unreal.load_class(None, "/Script/RustMassGatherers.GatherersSimActivator")
     if activator_class is None:
         unreal.log_error("Could not find AGatherersSimActivator class")
