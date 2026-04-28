@@ -1,26 +1,16 @@
 """
-Create two levels for the Gatherers simulation comparison:
-  - GatherersManual: uses gatherers-sim (Manual FFI processors)
-  - GatherersBevyMass: uses gatherers-bevy-mass (dynamic Rust processors)
+Create the GatherersBevyMass level for the Gatherers simulation.
 
-Each level gets scene setup (light, sky, ground, camera) and an
-AGatherersSimActivator actor.
+The level gets scene setup (light, sky, ground, camera) and an
+AGatherersSimActivator actor that triggers the BevyMass simulation on Play.
 """
 
 import unreal
 
 LEVELS = [
     {
-        "name": "GatherersManual",
-        "path": "/Game/Gatherers/GatherersManual",
-        "sim_type_name": "MANUAL",
-        "ant_count": 100,
-        "food_count": 50,
-    },
-    {
         "name": "GatherersBevyMass",
         "path": "/Game/Gatherers/GatherersBevyMass",
-        "sim_type_name": "BEVY_MASS",
         "ant_count": 100,
         "food_count": 50,
     },
@@ -80,12 +70,9 @@ for level_info in LEVELS:
                 plane.set_actor_scale3d(unreal.Vector(20, 20, 0.1))
 
     # --- Player start: top-down view over the sim area ---
-    # Sim bounds are -500..500 on X/Y, ants spawn around center
-    # Place camera at 800 units up, looking straight down (-90 pitch)
 
     player_start_class = unreal.load_class(None, "/Script/Engine.PlayerStart")
     if player_start_class:
-        # Remove any existing PlayerStart (new_level may create one)
         existing = unreal.GameplayStatics.get_all_actors_of_class(
             el.get_editor_world(), player_start_class
         )
@@ -98,14 +85,11 @@ for level_info in LEVELS:
         if ps:
             ps.set_actor_label("PlayerStart_TopDown")
 
-    # --- Game mode: use spectator for WASD+mouse fly controls ---
-    # Set world settings to use the default GameMode with spectator pawn
+    # --- Game mode: spectator for WASD+mouse fly controls ---
     world = el.get_editor_world()
     if world:
         world_settings = world.get_world_settings()
         if world_settings:
-            # GameModeOverride = None uses the default which gives spectator controls
-            # Setting DefaultPawnClass to SpectatorPawn gives WASD+mouse fly
             game_mode_class = unreal.load_class(None, "/Script/Engine.GameModeBase")
             if game_mode_class:
                 world_settings.set_editor_property("DefaultGameMode", game_mode_class)
@@ -129,12 +113,10 @@ for level_info in LEVELS:
 
     activator.set_editor_property("AntCount", level_info["ant_count"])
     activator.set_editor_property("FoodCount", level_info["food_count"])
-    sim_type = getattr(unreal.GatherersSimType, level_info["sim_type_name"])
-    activator.set_editor_property("SimType", sim_type)
     activator.set_actor_label(f"SimActivator_{level_name}")
 
     level_editor.save_current_level()
-    unreal.log(f"Created level {level_path} with SimType={level_info['sim_type_name']}")
+    unreal.log(f"Created level {level_path}")
 
 unreal.log("Done creating Gatherers levels")
 unreal.SystemLibrary.quit_editor()
